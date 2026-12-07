@@ -69,6 +69,14 @@ describe('pageMeta', () => {
     expect(pageMeta('/nothing', data).found).toBe(false);
     expect(pageMeta('/assets/NVDA/extra', data).found).toBe(false);
   });
+
+  it('includes top issuers from the live export in issuer comparison metadata', () => {
+    const top = [...data.issuers].sort((a, b) => b.issuer_usefulness_score - a.issuer_usefulness_score)[0]?.name;
+    expect(top).toBeTruthy();
+    expect(pageMeta('/issuers', data).title).toContain(top!);
+    expect(pageMeta('/', data).description).toContain(top!);
+    expect(pageMeta('/summary', data).description).toContain(top!);
+  });
 });
 
 describe('update pages', () => {
