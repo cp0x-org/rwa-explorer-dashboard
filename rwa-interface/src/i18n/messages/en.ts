@@ -611,17 +611,25 @@ const en = {
   'meta.basket':
     '{underlyings} stocks and ETFs, {tokens} tokenized assets from {issuers} issuers, {positions} eligible DeFi positions. ' +
     'Data from CoinMarketCap and Portals, collected {date}.',
-  'meta.home.title': 'Tokenized Stocks in DeFi — Assets, Issuers & Yield',
-  'meta.assets.title': 'Underlying Assets: Tokenized Stocks & ETFs in DeFi',
-  'meta.assets.description': 'Stocks and ETFs ranked by DeFi usage of their tokenized assets. {basket}',
+  'meta.home.title': 'Compare Tokenized Stocks in DeFi: Issuers, Liquidity & Yields',
+  'meta.home.description': 'Compare tokenized stocks and ETFs across issuers ({topIssuers}) by DeFi liquidity, positions and reported APY. {basket}',
+  'meta.assets.title': 'Compare Tokenized Stocks & ETFs Across Issuers in DeFi',
+  'meta.assets.description': 'Compare tokenized stocks and ETFs across issuers by DeFi liquidity and reported APY. {basket}',
+  'meta.assets.descriptionWithIssuers':
+    'Compare tokenized stocks and ETFs from {topIssuers} and other issuers by DeFi liquidity and reported APY. {basket}',
   'meta.tokenized.title': 'Tokenized Assets Ranked by DeFi Positions',
   'meta.tokenized.description': 'Tokenized stocks and ETFs ranked by eligible DeFi positions. {basket}',
-  'meta.issuers.title': 'Tokenized Stock Issuers Ranked by DeFi Readiness',
-  'meta.issuers.description': 'Issuers of tokenized stocks ranked by unique eligible DeFi positions. {basket}',
+  'meta.issuers.title': 'Tokenized Stock Issuers Compared by DeFi Readiness & Yields',
+  'meta.issuers.titleWithIssuers': 'Tokenized Stock Issuers Compared: {topIssuers}',
+  'meta.issuers.description': 'Compare tokenized stock issuers by unique eligible DeFi positions and reported yields. {basket}',
+  'meta.issuers.descriptionWithIssuers':
+    'Compare tokenized stock issuers ({topIssuers} and others) by unique eligible DeFi positions and reported yields. {basket}',
   'meta.positions.title': 'DeFi Positions with Tokenized Stocks: Pools, Lending, Vaults',
   'meta.positions.description': 'DEX pools, lending markets, vaults and yield markets that hold tokenized stocks. {basket}',
-  'meta.summary.title': 'Summary: DeFi Readiness and Yield of Tokenized Stocks',
+  'meta.summary.title': 'Compare Tokenized Stock Issuers & Top DeFi Yields (APY)',
   'meta.summary.description': 'Which issuer is the most DeFi-ready and which tokenized stocks yield the most (APY > 0 only). {basket}',
+  'meta.summary.descriptionWithIssuers':
+    'Side-by-side comparison of tokenized stock issuers ({topIssuers} and others) by DeFi readiness and highest reported DeFi yields (APY > 0 only). {basket}',
   'meta.asset.title': '{name} ({ticker}) Tokenized Stocks — Issuers & DeFi Positions',
   'meta.asset.description':
     '{versions} tokenized assets of {name} ({ticker}) from {issuers} issuers: {positions} eligible DeFi positions in {protocols} ' +
@@ -636,10 +644,10 @@ const en = {
   'meta.notFound.title': 'Page not found',
   'meta.dataset.name': 'Tokenized stocks in DeFi: assets, issuers and positions',
   'meta.dataset.description':
-    'Research data set of tokenized stocks and ETFs: tokenized assets tracked by CoinMarketCap, their contract deployments, and the DeFi ' +
+    'Research data set comparing tokenized stocks and ETFs across issuers: tokenized assets tracked by CoinMarketCap, their contract deployments, and the DeFi ' +
     'positions (DEX pools, lending markets, vaults, yield markets) indexed by Portals that hold them, with liquidity and reported APY.',
   'meta.keywords':
-    'tokenized stocks, tokenized equities, tokenized ETFs, real-world assets, RWA, tokenized assets in DeFi, DeFi liquidity, tokenized stock issuers, on-chain yield, cp0x',
+    'tokenized stocks, compare tokenized stocks, tokenized equities, tokenized ETFs, real-world assets, RWA, DeFi yields, DeFi liquidity, tokenized stock issuers, on-chain yield, cp0x',
 
   // ---------- updates (run history) ----------
   'header.updates': 'Updates',

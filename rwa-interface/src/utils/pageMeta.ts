@@ -50,6 +50,23 @@ export function intlFor(locale: Locale): IntlShape {
   return intl;
 }
 
+function topIssuerNames(data: RwaExport, limit = 4): string {
+  const names: string[] = [];
+  const ranked = [...data.issuers].sort(
+    (a, b) =>
+      b.issuer_usefulness_score - a.issuer_usefulness_score ||
+      b.eligible_opportunities_count - a.eligible_opportunities_count ||
+      b.basket_tokens_count - a.basket_tokens_count
+  );
+  for (const issuer of ranked) {
+    const name = issuer.name?.trim();
+    if (!name || names.includes(name)) continue;
+    names.push(name);
+    if (names.length >= limit) break;
+  }
+  return names.join(', ');
+}
+
 // Title, description and breadcrumbs of a page: written into the server-rendered <head> and set as document.title on
 // navigation. `pathname` may carry the locale prefix (/zh/assets) or not.
 export function pageMeta(pathname: string, data: RwaExport): PageMeta {
@@ -60,6 +77,7 @@ export function pageMeta(pathname: string, data: RwaExport): PageMeta {
   const t = (id: MessageId, values?: Record<string, string | number>) => intl.formatMessage({ id, defaultMessage: ENGLISH[id] }, values);
 
   const s = data.summary;
+  const topIssuers = topIssuerNames(data);
   const basket = t('meta.basket', {
     underlyings: f.num(s.underlyings_count),
     tokens: f.num(s.tokens_count),
@@ -159,21 +177,33 @@ export function pageMeta(pathname: string, data: RwaExport): PageMeta {
 
   switch (section) {
     case undefined:
-      return page(t('meta.home.title'), basket);
+      return page(t('meta.home.title'), topIssuers ? t('meta.home.description', { topIssuers, basket }) : basket);
     case 'assets':
-      if (!id) return page(t('meta.assets.title'), t('meta.assets.description', { basket }));
+      if (!id)
+        return page(
+          t('meta.assets.title'),
+          topIssuers ? t('meta.assets.descriptionWithIssuers', { topIssuers, basket }) : t('meta.assets.description', { basket })
+        );
       break;
     case 'tokenized':
       if (!id) return page(t('meta.tokenized.title'), t('meta.tokenized.description', { basket }));
       break;
     case 'issuers':
-      if (!id) return page(t('meta.issuers.title'), t('meta.issuers.description', { basket }));
+      if (!id)
+        return page(
+          topIssuers ? t('meta.issuers.titleWithIssuers', { topIssuers }) : t('meta.issuers.title'),
+          topIssuers ? t('meta.issuers.descriptionWithIssuers', { topIssuers, basket }) : t('meta.issuers.description', { basket })
+        );
       break;
     case 'opportunities':
       if (!id) return page(t('meta.positions.title'), t('meta.positions.description', { basket }));
       break;
     case 'summary':
-      if (!id) return page(t('meta.summary.title'), t('meta.summary.description', { basket }));
+      if (!id)
+        return page(
+          t('meta.summary.title'),
+          topIssuers ? t('meta.summary.descriptionWithIssuers', { topIssuers, basket }) : t('meta.summary.description', { basket })
+        );
       break;
     case 'updates':
       if (!id) return page(t('meta.updates.title'), t('meta.updates.description', { basket }));
