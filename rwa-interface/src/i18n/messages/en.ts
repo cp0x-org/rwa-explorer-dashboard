@@ -22,7 +22,6 @@ const en = {
   'nav.positions.short': 'Positions',
   'nav.summary': 'Summary',
   'nav.summary.short': 'Summary',
-  'header.home': 'Home',
   'header.pi': 'Permissionless Interfaces',
   'header.referrals': 'cp0x',
   'header.siteMenu': 'Site menu',

@@ -26,9 +26,6 @@ export default function MenuItems() {
   return (
     <Box component="nav" aria-label={t('header.siteMenu')} sx={{ display: { xs: 'none', md: 'flex' }, alignItems: 'center', ml: 3 }}>
       <Stack direction="row" spacing={1}>
-        <Button component={LocaleLink} to="/" sx={menuButtonStyle(theme)}>
-          {t('header.home')}
-        </Button>
         <Button component={LocaleLink} to="/updates" sx={menuButtonStyle(theme)}>
           {t('header.updates')}
         </Button>
