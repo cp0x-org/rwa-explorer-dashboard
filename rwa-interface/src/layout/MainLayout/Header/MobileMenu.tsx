@@ -53,9 +53,6 @@ export default function MobileMenu() {
         </Box>
 
         <List component="nav" aria-label={t('header.siteMenu')} sx={{ px: 2, pt: 1 }}>
-          <ListItemButton component={LocaleLink} to="/" onClick={toggle}>
-            <ListItemText primary={t('header.home')} />
-          </ListItemButton>
           <ListItemButton component={LocaleLink} to="/updates" onClick={toggle}>
             <ListItemText primary={t('header.updates')} />
           </ListItemButton>

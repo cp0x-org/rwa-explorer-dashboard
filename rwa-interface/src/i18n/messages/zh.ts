@@ -22,7 +22,6 @@ const zh: Record<MessageId, string> = {
   'nav.positions.short': '头寸',
   'nav.summary': '市场总览',
   'nav.summary.short': '总览',
-  'header.home': '首页',
   'header.pi': 'Permissionless Interfaces',
   'header.referrals': 'cp0x 返佣',
   'header.siteMenu': '站点菜单',
