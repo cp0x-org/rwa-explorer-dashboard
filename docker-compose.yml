@@ -24,6 +24,11 @@ x-logging: &logging
 x-backend: &backend
   image: cp0x/pi-rwa-backend:${BACKEND_VERSION:-${RWA_VERSION:-latest}}
   logging: *logging
+  # The underlyings list comes from this checkout, not from the image: a new image tag (or a recreated container)
+  # can no longer roll the basket back to the copy baked in at build time. The file must exist before `up`
+  # (it is tracked in git); after editing it restart the collector: `docker compose up -d --force-recreate collector`.
+  volumes:
+    - ${ASSETS_FILE:-./rwa-backend/config/assets.json}:/config/assets.json:ro
 
 services:
   postgres:

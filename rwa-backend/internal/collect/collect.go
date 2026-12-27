@@ -348,7 +348,10 @@ func (rn *run) execute(ctx context.Context, todo []model.Asset) {
 		return
 	}
 	rn.collectDeals(ctx)
-	rn.log.Info("Portals per underlying: exact lookup, then text search per term", "step", "collect.underlying", "to_go", len(todo))
+	if !rn.lookupAll(ctx, todo, resolved, &sh) {
+		return
+	}
+	rn.log.Info("Portals per underlying: text search per term", "step", "collect.underlying", "to_go", len(todo))
 	loopStarted := time.Now()
 	width := len(strconv.Itoa(len(todo)))
 	for n, asset := range todo {
@@ -401,6 +404,41 @@ func (rn *run) execute(ctx context.Context, todo []model.Asset) {
 		}
 		ulog.Info("saved", args...)
 	}
+}
+
+// lookupAll looks the contracts of every underlying of the run up in one pass (ids= batches of portals.LookupBatch
+// keys) and stores the records in sh.exact. Each underlying asking for its own keys costs at least one request per
+// underlying; one pass costs one request per LookupBatch keys of the whole run. When the pass fails for a reason
+// other than authorisation or cancellation, sh.exact stays nil and every underlying looks its own keys up, so one
+// bad batch fails the underlyings it belongs to, not the run. It returns false when the run must stop.
+func (rn *run) lookupAll(ctx context.Context, todo []model.Asset, resolved map[string]resolution, sh *shared) bool {
+	var keys []string
+	for _, asset := range todo {
+		if rwa := resolved[asset.ID()].rwa; rwa != nil {
+			keys = append(keys, lookupKeys(trackedTokens(rwa), *sh, rn.settings)...)
+		}
+	}
+	slices.Sort(keys)
+	keys = slices.Compact(keys)
+	log := rn.log.With("step", "collect.portals")
+	if len(keys) == 0 {
+		sh.exact = map[string]json.RawMessage{}
+		return true
+	}
+	log.Info("Portals: exact lookup of the contracts of all underlyings", "contracts", len(keys), "batch", portals.LookupBatch)
+	reqBefore := rn.portalsHTTP.Requests()
+	exact, err := rn.portals.Lookup(ctx, keys, rn.settings.PortalsPageLimit)
+	if err != nil {
+		if ctx.Err() != nil || errors.Is(err, httpx.ErrAuth) {
+			rn.stop(ctx, err)
+			return false
+		}
+		rn.warnAt("collect.portals", "combined lookup failed, looking up per underlying instead: %v", err)
+		return true
+	}
+	sh.exact = exact
+	log.Info("lookup done", "indexed", len(exact), "of", len(keys), "requests", rn.portalsHTTP.Requests()-reqBefore)
+	return true
 }
 
 func (rn *run) recordUnderlying(ctx context.Context, ru store.RunUnderlying) {
