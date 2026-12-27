@@ -85,6 +85,42 @@ type shared struct {
 	info     map[int]cmc.Info
 	invalid  []int
 	networks []string
+	// exact holds the records of the one lookup made for all underlyings of the run (network:address key -> record).
+	// nil means there was no such lookup: collectAsset then looks its own keys up.
+	exact map[string]json.RawMessage
+}
+
+// trackedTokens are the CMC tokens of an underlying that have a crypto id.
+func trackedTokens(rwa *cmc.RWAAsset) []model.CMCToken {
+	var tokens []model.CMCToken
+	for _, t := range rwa.Tokens {
+		if t.CryptoID != nil && *t.CryptoID != 0 {
+			tokens = append(tokens, t)
+		}
+	}
+	return tokens
+}
+
+// lookupKeys returns the network:address keys of the tokens' contracts on the networks Portals supports, in token
+// order, duplicates included (the keys of the exact lookup).
+func lookupKeys(tokens []model.CMCToken, sh shared, settings *model.Settings) []string {
+	networkSet := map[string]bool{}
+	for _, n := range sh.networks {
+		networkSet[n] = true
+	}
+	var keys []string
+	for _, t := range tokens {
+		var infoEntry *model.CMCInfo
+		if in, ok := sh.info[int(*t.CryptoID)]; ok {
+			infoEntry = &in.CMCInfo
+		}
+		for _, d := range compute.ParseDeployments(infoEntry, settings.ChainMapping) {
+			if d.Key != nil && *d.Key != "" && d.Network != nil && networkSet[*d.Network] {
+				keys = append(keys, *d.Key)
+			}
+		}
+	}
+	return keys
 }
 
 // portalsAPI is the part of the Portals client the per-underlying collection uses.
@@ -120,12 +156,7 @@ func collectAsset(ctx context.Context, log *slog.Logger, asset model.Asset, rwa 
 		return finish(reason)
 	}
 
-	var tokens []model.CMCToken
-	for _, t := range rwa.Tokens {
-		if t.CryptoID != nil && *t.CryptoID != 0 {
-			tokens = append(tokens, t)
-		}
-	}
+	tokens := trackedTokens(rwa)
 	tokenIDs := map[int]bool{}
 	tokenInfo := map[string]json.RawMessage{}
 	for _, t := range tokens {
@@ -151,23 +182,10 @@ func collectAsset(ctx context.Context, log *slog.Logger, asset model.Asset, rwa 
 		return finish(StatusNoTrackedTokens)
 	}
 
-	networkSet := map[string]bool{}
-	for _, n := range sh.networks {
-		networkSet[n] = true
-	}
-	var keys []string
+	keys := lookupKeys(tokens, sh, settings)
 	var included []model.CMCToken
 	var includedSymbols []string
 	for _, t := range tokens {
-		var infoEntry *model.CMCInfo
-		if in, ok := sh.info[int(*t.CryptoID)]; ok {
-			infoEntry = &in.CMCInfo
-		}
-		for _, d := range compute.ParseDeployments(infoEntry, settings.ChainMapping) {
-			if d.Key != nil && *d.Key != "" && d.Network != nil && networkSet[*d.Network] {
-				keys = append(keys, *d.Key)
-			}
-		}
 		if kind, _ := compute.ClassifyToken(t, asset.Ticker, asset.SymbolAliases...); !compute.ExcludedKinds[kind] {
 			included = append(included, t)
 			if t.Symbol != nil && *t.Symbol != "" {
@@ -186,7 +204,17 @@ func collectAsset(ctx context.Context, log *slog.Logger, asset model.Asset, rwa 
 
 	limit := settings.PortalsPageLimit
 	exact := map[string]json.RawMessage{}
-	if len(keys) > 0 {
+	switch {
+	case len(keys) == 0:
+	case sh.exact != nil:
+		// The run looked the contracts of all underlyings up at once: take this underlying's records from it.
+		for _, k := range lookedUp {
+			if v, ok := sh.exact[k]; ok {
+				exact[k] = v
+			}
+		}
+		log.Info("lookup taken from the run's combined lookup", "indexed", len(exact), "of", len(lookedUp))
+	default:
 		var err error
 		if exact, err = api.Lookup(ctx, keys, limit); err != nil {
 			return nil, "", err

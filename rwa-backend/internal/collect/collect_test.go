@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"log/slog"
+	"maps"
 	"os"
 	"slices"
 	"sort"
@@ -97,10 +98,12 @@ type fakePortals struct {
 	exact, records map[string]json.RawMessage
 	searches       map[string]portals.SearchMeta
 	searched       []string
+	lookups        int
 	err            error
 }
 
 func (f *fakePortals) Lookup(_ context.Context, _ []string, _ int) (map[string]json.RawMessage, error) {
+	f.lookups++
 	return f.exact, f.err
 }
 
@@ -190,6 +193,48 @@ func TestCollectAssetMatchesV1Snapshot(t *testing.T) {
 			assert.Equal(t, v, got[k].(map[string]any)[sub], k+"."+sub)
 		}
 	}
+}
+
+// With the run's combined lookup in shared.exact the underlying makes no lookup of its own and keeps only the
+// records of its own contracts.
+func TestCollectAssetUsesTheCombinedLookup(t *testing.T) {
+	raw, _ := v1Snapshot(t)
+	rwa, sh, api := fromSnapshot(t, raw)
+	settings := loadSettings(t)
+
+	own, _, err := collectAsset(context.Background(), slog.New(slog.DiscardHandler), nvdaAsset(), rwa, "", sh, api,
+		settings, "20261008T211051Z", fixedClock)
+	require.NoError(t, err)
+	require.Equal(t, 1, api.lookups)
+	var want snapshotDoc
+	require.NoError(t, json.Unmarshal(own, &want))
+	require.NotEmpty(t, want.Portals.LookedUp)
+
+	// The combined lookup holds this underlying's contracts (indexed or not) and a record of another underlying.
+	sh.exact = map[string]json.RawMessage{"ethereum:0x000000000000000000000000000000000000dead": json.RawMessage(`{"key":"other"}`)}
+	for _, k := range want.Portals.LookedUp {
+		sh.exact[k] = json.RawMessage(`{"key":"` + k + `"}`)
+	}
+	payload, status, err := collectAsset(context.Background(), slog.New(slog.DiscardHandler), nvdaAsset(), rwa, "", sh, api,
+		settings, "20261008T211051Z", fixedClock)
+	require.NoError(t, err)
+	assert.Equal(t, StatusOK, status)
+	assert.Equal(t, 1, api.lookups, "no lookup of its own")
+	var got snapshotDoc
+	require.NoError(t, json.Unmarshal(payload, &got))
+	assert.Equal(t, want.Portals.LookedUp, got.Portals.LookedUp)
+	assert.Equal(t, want.Portals.LookedUp, slices.Sorted(maps.Keys(got.Portals.Exact)), "only its own contracts")
+	assert.Equal(t, want.Portals.Records, got.Portals.Records)
+
+	// An empty combined lookup means nothing is indexed, not "ask again".
+	sh.exact = map[string]json.RawMessage{}
+	payload, _, err = collectAsset(context.Background(), slog.New(slog.DiscardHandler), nvdaAsset(), rwa, "", sh, api,
+		settings, "20261008T211051Z", fixedClock)
+	require.NoError(t, err)
+	var none snapshotDoc
+	require.NoError(t, json.Unmarshal(payload, &none))
+	assert.Equal(t, 1, api.lookups)
+	assert.Empty(t, none.Portals.Exact)
 }
 
 func keys(m map[string]any) []string {

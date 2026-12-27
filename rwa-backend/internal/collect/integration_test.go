@@ -46,6 +46,7 @@ type fakes struct {
 	cmcURL, portalsURL string
 	cmcCalls           atomic.Int64
 	portalsCalls       atomic.Int64
+	lookupCalls        atomic.Int64 // /v2/tokens?ids= requests (exact lookups)
 	rwaInfoStatus      atomic.Int64 // when non-zero, /v5/real-world-assets/info answers with this HTTP status
 	emptyQuotes        atomic.Bool  // when set, CMC knows no tokenized assets (rwa_assets is empty)
 }
@@ -95,6 +96,9 @@ func startFakes(t *testing.T, portalsHook func(w http.ResponseWriter, r *http.Re
 	t.Cleanup(cmcSrv.Close)
 	portalsSrv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		f.portalsCalls.Add(1)
+		if r.URL.Path == "/v2/tokens" && r.URL.Query().Get("ids") != "" {
+			f.lookupCalls.Add(1)
+		}
 		if portalsHook != nil && portalsHook(w, r) {
 			return
 		}
@@ -165,6 +169,7 @@ func TestRunStoresSnapshots(t *testing.T) {
 	assert.Equal(t, 2, run.Counters.Completed)
 	assert.Equal(t, int(f.cmcCalls.Load()), run.Counters.CMCRequests)
 	assert.Equal(t, int(f.portalsCalls.Load()), run.Counters.PortalsRequests)
+	assert.EqualValues(t, 1, f.lookupCalls.Load(), "the contracts of both underlyings go into one lookup, not one per underlying")
 	assert.NotZero(t, run.Counters.CMCCredits)
 	assert.JSONEq(t, "[]", string(run.Warnings))
 	require.Len(t, run.Underlyings, 2)
@@ -320,6 +325,36 @@ func TestRunOneUnderlyingFailsRunPartial(t *testing.T) {
 	assert.Equal(t, 1, countRows(t, pool, `SELECT count(*) FROM raw_snapshots`))
 	assert.Zero(t, countRows(t, pool, `SELECT count(*) FROM raw_snapshots WHERE underlying_id = 'US0378331005'`))
 	assert.Equal(t, 1, countRows(t, pool, `SELECT count(*) FROM catalog_underlyings WHERE id = 'US0378331005' AND status IS NULL`), "failed underlying keeps its status")
+}
+
+// A combined lookup that fails for a reason other than authorisation does not fail the run: every underlying
+// looks its own contracts up instead, and the run reports a warning.
+func TestRunCombinedLookupFailureFallsBackPerUnderlying(t *testing.T) {
+	pool, _ := testdb.Migrated(t)
+	// The combined lookup is the first ids= request; the client tries it 1 + MaxRetries (1) times. Later ids=
+	// requests are the underlyings' own lookups and succeed.
+	var lookups atomic.Int64
+	f := startFakes(t, func(w http.ResponseWriter, r *http.Request) bool {
+		if r.URL.Path != "/v2/tokens" || r.URL.Query().Get("ids") == "" || lookups.Add(1) > 2 {
+			return false
+		}
+		writeJSON(w, http.StatusInternalServerError, map[string]string{"message": "boom"})
+		return true
+	})
+	r := newRunner(t, pool, f, twoAssets())
+	ctx := context.Background()
+
+	res, err := r.Run(ctx, Options{Mode: ModeRefresh})
+	require.NoError(t, err)
+	assert.Equal(t, RunSucceeded, res.Status)
+	assert.Equal(t, 2, res.Completed)
+	// Of the two fixture underlyings only NVDA has contracts on Portals networks, so one own lookup follows.
+	assert.EqualValues(t, 3, lookups.Load(), "the combined lookup with its retry, then the underlying's own lookup")
+
+	run, err := store.New(pool).GetRun(ctx, res.RunID)
+	require.NoError(t, err)
+	assert.Contains(t, string(run.Warnings), "combined lookup failed")
+	assert.Equal(t, 2, countRows(t, pool, `SELECT count(*) FROM raw_snapshots`))
 }
 
 func TestRunInterrupted(t *testing.T) {
