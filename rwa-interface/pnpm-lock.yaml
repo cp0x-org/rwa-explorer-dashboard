@@ -8,6 +8,9 @@ importers:
 
   .:
     dependencies:
+      '@cp0x/site-menu':
+        specifier: github:cp0x-org/cp0x-site-menu#v0.2.0
+        version: https://codeload.github.com/cp0x-org/cp0x-site-menu/tar.gz/4aeaed391d2f0370964af174b76c5815eb99c11f(@types/react@19.1.2)
       '@emotion/cache':
         specifier: 11.14.0
         version: 11.14.0
@@ -316,6 +319,15 @@ packages:
 
   '@coinbase/wallet-sdk@4.3.0':
     resolution: {integrity: sha512-T3+SNmiCw4HzDm4we9wCHCxlP0pqCiwKe4sOwPH3YAK2KSKjxPRydKu6UQJrdONFVLG7ujXvbd/6ZqmvJb8rkw==}
+
+  '@cp0x/site-menu@https://codeload.github.com/cp0x-org/cp0x-site-menu/tar.gz/4aeaed391d2f0370964af174b76c5815eb99c11f':
+    resolution: {tarball: https://codeload.github.com/cp0x-org/cp0x-site-menu/tar.gz/4aeaed391d2f0370964af174b76c5815eb99c11f}
+    version: 0.2.0
+    peerDependencies:
+      '@types/react': '>=18'
+    peerDependenciesMeta:
+      '@types/react':
+        optional: true
 
   '@ecies/ciphers@0.2.3':
     resolution: {integrity: sha512-tapn6XhOueMwht3E2UzY0ZZjYokdaw9XtL9kEyjhQ/Fb9vL9xTFbOaI+fV0AWvTpYu4BNloC6getKW6NtSg4mA==}
@@ -3977,6 +3989,10 @@ snapshots:
       clsx: 1.2.1
       eventemitter3: 5.0.1
       preact: 10.26.8
+
+  '@cp0x/site-menu@https://codeload.github.com/cp0x-org/cp0x-site-menu/tar.gz/4aeaed391d2f0370964af174b76c5815eb99c11f(@types/react@19.1.2)':
+    optionalDependencies:
+      '@types/react': 19.1.2
 
   '@ecies/ciphers@0.2.3(@noble/ciphers@1.3.0)':
     dependencies:
